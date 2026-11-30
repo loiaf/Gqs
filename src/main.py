@@ -1,85 +1,168 @@
-from cadastro import CadastroPessoas
+"""Programa para cadastro de pessoas. Uso didático na disciplina de GQS."""
 
+import os
+
+from cadastro import CadastroPessoas
+from repositorio_pessoas_memoria import RepositorioPessoasMemoria
+from repositorio_pessoas_mysql import RepositorioPessoasMySQL
+
+
+def criar_repositorio():
+    """Cria o repositório definido para a execução da aplicação."""
+    usar_mysql = os.environ.get("USAR_MYSQL", "false").lower() == "true"
+    if usar_mysql:
+        return RepositorioPessoasMySQL.aPartirDoAmbiente()
+    return RepositorioPessoasMemoria()
 
 def exibir_menu():
-    print("=========================")
+    """Exibe o menu principal."""
+    print("====================")
     print(" CADASTRO DE PESSOAS")
-    print("=========================")
+    print("====================")
     print("1 - Cadastrar pessoa")
     print("2 - Consultar pessoa")
     print("3 - Alterar pessoa")
     print("4 - Listar pessoas")
-    print("5 - Sair")
+    print("5 - Avaliar cadastro")
+    print("6 - Sair")
     return int(input("Escolha uma opcao: "))
 
+def cadastrar_pessoa(cadastro):
+    """Cadastra uma nova pessoa."""
+    nome = input("Informe o nome: ")
+    idade = int(input("Informe a idade: "))
+    email = input("Informe o email: ")
 
-def exibir_pessoa(pessoa):
-    print("Nome: " + pessoa.nome)
-    print("Idade: " + str(pessoa.idade))
-    print("E-mail: " + pessoa.email)
-    if pessoa.idade >= 18:
+    cadastro.cadastrar(nome, idade, email)
+
+    if idade >= 18:
         print("Situacao: Maior de idade")
     else:
         print("Situacao: Menor de idade")
 
+def exibir_pessoa(pessoa):
+    """Exibe os dados de uma pessoa."""
+    print("Nome: " + pessoa.getNome())
+    print("Idade: " + str(pessoa.getIdade()))
+    print("E-mail: " + pessoa.getEmail())
+    if pessoa.getIdade() >= 18:
+        print("Situacao: Maior de idade")
+    else:
+        print("Situacao: Menor de idade")
+
+def consultar_pessoa(cadastro):
+    """Consulta uma pessoa pelo nome."""
+    procurado = input("Nome para consultar: ")
+    pessoa = cadastro.buscarPorNome(procurado)
+
+    if pessoa is None:
+        print("Nao encontrado")
+    else:
+        exibir_pessoa(pessoa)
+
+def alterar_pessoa(cadastro):
+    """Altera os dados de uma pessoa."""
+    procurado = input("Nome para alterar: ")
+    pessoa = cadastro.buscarPorNome(procurado)
+
+    if pessoa is None:
+        print("Nao encontrado")
+    else:
+        novo_nome = input("Novo nome: ")
+        nova_idade = int(input("Nova idade: "))
+        novo_email = input("Novo e-mail: ")
+        pessoa_alterada = cadastro.alterar(
+            procurado,
+            novo_nome,
+            nova_idade,
+            novo_email
+        )
+
+        if pessoa_alterada is None:
+            print("Nao foi possivel alterar a pessoa")
+        else:
+            print("Pessoa alterada!")
+            exibir_pessoa(pessoa_alterada)
+
+def listar_pessoas(cadastro):
+    """Lista todas as pessoas cadastradas."""
+    pessoas = cadastro.listar()
+
+    if len(pessoas) == 0:
+        print("Nenhuma pessoa cadastrada")
+
+    for pessoa in pessoas:
+        exibir_pessoa(pessoa)
+        print("--------------------")
+
+    print("Total: " + str(len(pessoas)))
+
+def analisar_faixa_etaria(idade):
+    """Analisa a faixa etaria."""
+    if idade < 12:
+        print("Faixa etaria: crianca")
+    elif idade < 18:
+        print("Faixa etaria: adolescente")
+    elif idade < 60:
+        print("Faixa etaria: adulto")
+    else:
+        print("Faixa etaria: idoso")
+
+def analisar_contato(idade, email):
+    """Analisa as informacoes de contato."""
+    if idade >= 18 and "@" in email:
+        print("Contato: completo")
+    elif idade >= 18:
+        print("Contato: e-mail invalido")
+    else:
+        print("Contato: menor de idade")
+
+def analisar_email(email):
+    """Analisa o provedor de e-mail."""
+    if "@" not in email:
+        print("E-mail invalido")
+    elif email.endswith("@gmail.com"):
+        print("Provedor: Gmail")
+    elif email.endswith("@outlook.com"):
+        print("Provedor: Outlook")
+    else:
+        print("Provedor: outro")
+
+def analisar_pessoa(cadastro):
+    """Analisa os dados de uma pessoa."""
+    procurado = input("Nome para analisar: ")
+    pessoa = cadastro.buscarPorNome(procurado)
+
+    if pessoa is None:
+        print("Pessoa nao encontrada")
+    else:
+        analisar_faixa_etaria(pessoa.getIdade())
+        analisar_email(pessoa.getEmail())
+        analisar_contato(
+            pessoa.getIdade(),
+            pessoa.getEmail()
+        )
 
 def executar():
-    """Coordena a interface de console do cadastro de pessoas."""
-    cadastro = CadastroPessoas()
+    """Executa o menu principal da  aplicação."""
+    gerenciador_cadastro = CadastroPessoas(criar_repositorio())
+
     op = 0
 
-    while op != 5:
+    while op != 6:
         op = exibir_menu()
 
         if op == 1:
-            nome = input("Informe o nome: ")
-            idade = int(input("Informe a idade: "))
-            email = input("Informe o email: ")
-            cadastro.cadastrar(nome, idade, email)
-
-            if idade >= 18:
-                print("Situacao: Maior de idade")
-            else:
-                print("Situacao: Menor de idade")
-
+            cadastrar_pessoa(gerenciador_cadastro)
         elif op == 2:
-            procurado = input("Nome para consultar: ")
-            pessoa = cadastro.consultar(procurado)
-
-            if pessoa is None:
-                print("Nao encontrado")
-            else:
-                exibir_pessoa(pessoa)
-
+            consultar_pessoa(gerenciador_cadastro)
         elif op == 3:
-            procurado = input("Nome para alterar: ")
-            pessoa = cadastro.consultar(procurado)
-
-            if pessoa is None:
-                print("Nao encontrado")
-            else:
-                novo_nome = input("Novo nome: ")
-                nova_idade = int(input("Nova idade: "))
-                novo_email = input("Novo e-mail: ")
-                cadastro.alterar(procurado, novo_nome, nova_idade, novo_email)
-                print("Pessoa alterada!")
-                exibir_pessoa(cadastro.consultar(novo_nome))
-
+            alterar_pessoa(gerenciador_cadastro)
         elif op == 4:
-            pessoas = cadastro.listar()
-
-            if len(pessoas) == 0:
-                print("Nenhuma pessoa cadastrada")
-
-            pos = 0
-            while pos < len(pessoas):
-                exibir_pessoa(pessoas[pos])
-                print("-------------------------")
-                pos = pos + 1
-
-            print("Total: " + str(len(pessoas)))
-
+            listar_pessoas(gerenciador_cadastro)
         elif op == 5:
+            analisar_pessoa(gerenciador_cadastro)
+        elif op == 6:
             print("Saindo...")
         else:
             print("Opcao invalida")

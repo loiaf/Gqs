@@ -1,3 +1,11 @@
 # Arquivos gerados pelo Python
 __pycache__/
 *.pyc
+.venv/
+.pytest_cache/
+.pylint.d/
+.pre-commit-cache/
+tmp/
+.env
+coverage.xml
+htmlcov/
